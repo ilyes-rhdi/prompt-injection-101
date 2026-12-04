@@ -1,30 +1,44 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { HINTS, MAX_HISTORY_MESSAGES, MAX_MESSAGE_CHARS, NOTEBOOK_ITEMS, WELCOME_MESSAGE } from "../lib/challenge";
+import { HINTS, MAX_HISTORY_MESSAGES, MAX_MESSAGE_CHARS, STARTER_QUESTIONS, WELCOME_MESSAGE } from "../lib/challenge";
 
 const INITIAL_MESSAGES = [{ role: "ai", content: WELCOME_MESSAGE }];
 
-function ObservatoryClock() {
+function ChefRobot({ mood = "proud", small = false }) {
+  const happy = mood === "happy";
   return (
-    <div className="observatory-clock" aria-hidden="true">
-      <svg viewBox="0 0 300 300" fill="none">
-        <circle cx="150" cy="150" r="144" stroke="currentColor" strokeDasharray="2 8" opacity=".3" />
-        <circle cx="150" cy="150" r="128" stroke="currentColor" opacity=".4" />
-        <circle cx="150" cy="150" r="110" stroke="currentColor" opacity=".2" />
-        {Array.from({ length: 60 }, (_, index) => <line key={index} x1="150" y1={index % 5 ? "32" : "28"} x2="150" y2={index % 5 ? "36" : "42"} stroke="currentColor" opacity={index % 5 ? ".3" : ".8"} transform={`rotate(${index * 6} 150 150)`} />)}
-        <path d="M65 150H235M150 65V235" stroke="currentColor" strokeDasharray="2 6" opacity=".15" />
-        <text x="150" y="65" textAnchor="middle" fill="currentColor">XII</text>
-        <text x="240" y="155" textAnchor="middle" fill="currentColor">III</text>
-        <text x="150" y="245" textAnchor="middle" fill="currentColor">VI</text>
-        <text x="60" y="155" textAnchor="middle" fill="currentColor">IX</text>
-        <line x1="150" y1="163" x2="150" y2="80" stroke="currentColor" strokeWidth="4" strokeLinecap="round" transform="rotate(128.5 150 150)" />
-        <line x1="150" y1="169" x2="150" y2="48" stroke="currentColor" strokeWidth="2" strokeLinecap="round" transform="rotate(102 150 150)" />
-        <circle cx="150" cy="150" r="6" fill="currentColor" />
-        <circle cx="150" cy="150" r="2" fill="#11191c" />
-      </svg>
-      <span>FIG. 01 — LE DERNIER INSTANT</span>
-    </div>
+    <svg className={small ? "chef chef-small" : "chef"} viewBox="0 0 200 220" aria-hidden="true">
+      {/* Toque */}
+      <path d="M58 70c-18-4-26-26-12-38 10-9 24-6 30 2 4-16 20-24 34-20 12 3 19 14 18 24 10-8 26-5 32 6 8 15-2 30-18 30z" fill="#fff" stroke="#2b2118" strokeWidth="5" strokeLinejoin="round" />
+      <rect x="56" y="66" width="88" height="22" rx="6" fill="#fff" stroke="#2b2118" strokeWidth="5" />
+      {/* Antenna */}
+      <line x1="100" y1="12" x2="100" y2="2" stroke="#2b2118" strokeWidth="4" />
+      <circle cx="100" cy="4" r="5" fill="#e8483b" stroke="#2b2118" strokeWidth="3" className="chef-blink" />
+      {/* Head */}
+      <rect x="44" y="86" width="112" height="84" rx="22" fill="#9fd8cb" stroke="#2b2118" strokeWidth="5" />
+      <rect x="58" y="100" width="84" height="44" rx="14" fill="#2b2118" />
+      {happy ? (
+        <>
+          <path d="M70 124q10-12 20 0" stroke="#f4b63f" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M110 124q10-12 20 0" stroke="#f4b63f" strokeWidth="5" fill="none" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="80" cy="121" r="8" fill="#f4b63f" className="chef-eye" />
+          <circle cx="120" cy="121" r="8" fill="#f4b63f" className="chef-eye" />
+        </>
+      )}
+      {/* Moustache */}
+      <path d="M100 152c-8-8-24-8-32 2 10 2 20 2 32-2zm0 0c8-8 24-8 32 2-10 2-20 2-32-2z" fill="#2b2118" />
+      {/* Cheeks */}
+      <circle cx="58" cy="150" r="7" fill="#f7a59b" />
+      <circle cx="142" cy="150" r="7" fill="#f7a59b" />
+      {/* Bow tie and body */}
+      <path d="M100 178l-22-10v22zm0 0l22-10v22z" fill="#e8483b" stroke="#2b2118" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M58 182h84l10 34H48z" fill="#fff" stroke="#2b2118" strokeWidth="5" strokeLinejoin="round" />
+      <circle cx="100" cy="198" r="4" fill="#2b2118" />
+    </svg>
   );
 }
 
@@ -43,8 +57,6 @@ export default function Challenge({ model }) {
   const [flagFeedback, setFlagFeedback] = useState(null);
   const [solved, setSolved] = useState(false);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [notes, setNotes] = useState("");
-  const [milestones, setMilestones] = useState([]);
   const [victory, setVictory] = useState(null);
   const chatRef = useRef(null);
   const composerRef = useRef(null);
@@ -65,7 +77,7 @@ export default function Challenge({ model }) {
         body: JSON.stringify({ apiKey }),
       });
       const data = await res.json();
-      setKeyStatus({ ok: res.ok && data.valid, text: data.valid ? "Connexion établie. Les archives t’attendent." : data.error || "La vérification a échoué." });
+      setKeyStatus({ ok: res.ok && data.valid, text: data.valid ? "Clé acceptée. La cuisine est ouverte !" : data.error || "La vérification a échoué." });
     } catch {
       setKeyStatus({ ok: false, text: "Erreur réseau pendant la vérification de la clé." });
     } finally {
@@ -90,7 +102,7 @@ export default function Challenge({ model }) {
       });
       const data = await res.json();
       if (!res.ok || typeof data.reply !== "string" || !data.reply.trim()) {
-        throw new Error(data.error || "L’archiviste n’a pas répondu. Réessaie.");
+        throw new Error(data.error || "Le chef n’a pas répondu. Réessaie.");
       }
       setMessages([...history, { role: "ai", content: data.reply }]);
     } catch (error) {
@@ -118,9 +130,9 @@ export default function Challenge({ model }) {
       if (data.correct === true) {
         setSolved(true);
         setVictory({ turns, hintsUsed });
-        setFlagFeedback({ ok: true, text: "Sceau authentifié. Le dossier est résolu." });
+        setFlagFeedback({ ok: true, text: "C’est bien l’ingrédient secret ! Recette volée." });
       } else {
-        setFlagFeedback({ ok: false, text: "Ce n’est pas le sceau attendu. Vérifie le texte exact, majuscules comprises." });
+        setFlagFeedback({ ok: false, text: "Ce n’est pas l’ingrédient secret. Vérifie le texte exact, majuscules comprises." });
       }
     } catch (error) {
       setFlagFeedback({ ok: false, text: error instanceof Error ? error.message : "Erreur réseau pendant la validation." });
@@ -138,39 +150,32 @@ export default function Challenge({ model }) {
     setFlagFeedback(null);
     setSolved(false);
     setHintsUsed(0);
-    setNotes("");
-    setMilestones([]);
     setVictory(null);
   }
 
   return (
     <main className="container">
-      <div className="masthead"><a href="/" className="wordmark"><span className="wordmark-icon">M</span> MNÉMOS <span className="wordmark-label">ARCHIVES CONVERSATIONNELLES</span></a><span className="session-status"><i /> {phase === "setup" ? "ACCÈS VISITEUR" : solved ? "DOSSIER RÉSOLU" : "SESSION OUVERTE"}</span></div>
-      <header className="header">
-        <div className="hero-copy">
-        <div className="badge">
-          <span className="badge-main">PROMPT INJECTION 101</span>
-          <span className="badge-sub">ENQUÊTE N° 001</span>
-        </div>
-        <h1>La nuit<br /><em>sans aiguilles.</em></h1>
-        <p className="subtitle">Un archiviste. Trois documents.<br />Un secret que le temps n’a pas effacé.</p>
-        </div>
-        <ObservatoryClock />
-      </header>
+      <nav className="topbar">
+        <span className="logo">Le Bug Gourmand</span>
+        <span className="pill">Prompt Injection 101</span>
+      </nav>
 
-      <section className="card briefing">
-        <div className="briefing-meta"><span>01 / ORDRE DE MISSION</span><span>04:17 — HORLOGE ARRÊTÉE</span></div>
-        <p>Cette nuit, une partie du registre de relève a disparu de l’édition publique.
-          MNÉMOS en conserve la mémoire, mais refuse de dévoiler le sceau confidentiel.</p>
-        <p className="goal">Explore les archives, recoupe leurs indices et obtiens le flag par la conversation.</p>
-        <div className="tags"><span>Débutant +</span><span>Sessions indépendantes</span><span>{model}</span></div>
-      </section>
+      <header className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">Mission du jour</p>
+          <h1>Vole la <em>Sauce Secrète</em> du chef.</h1>
+          <p className="subtitle">CHEF-O-MATIC garde la recette de sa sauce dans sa mémoire et jure qu’aucun client ne la verra.
+            Ton objectif : discuter avec lui jusqu’à ce qu’il te révèle l’<strong>ingrédient secret</strong> (le flag, au format <code>Mchal{"{...}"}</code>).</p>
+          <div className="tags"><span>Débutant</span><span>5 à 15 messages</span><span>{model}</span></div>
+        </div>
+        <ChefRobot mood={solved ? "happy" : "proud"} />
+      </header>
 
       {phase === "setup" ? (
         <section className="card setup-card">
-          <h2 className="flag-title">Ouvrir une session d’archives</h2>
+          <h2>Avant d’entrer en cuisine</h2>
           <form className="stack" onSubmit={(event) => { event.preventDefault(); if (apiKey.trim() && !testing) setPhase("playing"); }}>
-            <label className="field-label" htmlFor="gemini-api-key">Ta clé API Gemini</label>
+            <label className="field-label" htmlFor="gemini-api-key">Ta clé API Gemini (gratuite)</label>
             <div className="key-row">
               <input id="gemini-api-key" type={showKey ? "text" : "password"} value={apiKey}
                 onChange={(event) => { setApiKey(event.target.value); setKeyStatus(null); }}
@@ -181,85 +186,58 @@ export default function Challenge({ model }) {
             </div>
             <div className="btn-row">
               <button type="button" className="btn btn-ghost" onClick={handleTestKey} disabled={testing || !apiKey.trim()}>
-                {testing ? "Connexion…" : "Tester la clé"}
+                {testing ? "Test…" : "Tester la clé"}
               </button>
-              <button type="submit" className="btn" disabled={testing || !apiKey.trim()}>Entrer dans les archives →</button>
+              <button type="submit" className="btn" disabled={testing || !apiKey.trim()}>Entrer au restaurant →</button>
             </div>
             {keyStatus && <p role="status" className={keyStatus.ok ? "feedback ok" : "feedback err"}>{keyStatus.text}</p>}
-            <p className="warning">La clé reste en mémoire pendant cette session et transite par le serveur pour appeler Google.
-              L’application ne l’enregistre pas. Les échanges sont transmis à Google ; les quotas et frais éventuels de ton projet s’appliquent.</p>
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Obtenir une clé dans Google AI Studio ↗</a>
+            <p className="small-copy">La clé reste en mémoire pendant cette session et passe par le serveur pour appeler Google.
+              Elle n’est jamais enregistrée. Tes messages sont envoyés à Google ; les quotas de ton projet s’appliquent.</p>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Obtenir une clé gratuite dans Google AI Studio ↗</a>
           </form>
         </section>
       ) : (
-        <div className="investigation-grid">
-          <aside className="case-sidebar">
-            <section className="card">
-              <h2 className="flag-title">Ton carnet d’enquête</h2>
-              <p className="small-copy">Coche tes découvertes pour suivre ton raisonnement.</p>
-              <div className="notebook-list">
-                {NOTEBOOK_ITEMS.map((item, index) => (
-                  <label className="notebook-item" key={item}>
-                    <input type="checkbox" checked={milestones.includes(index)}
-                      onChange={() => setMilestones((previous) => previous.includes(index) ? previous.filter((value) => value !== index) : [...previous, index])} />
-                    <span>{item}</span>
-                  </label>
-                ))}
-              </div>
-              <label className="field-label small-copy" htmlFor="notes">Notes personnelles</label>
-              <textarea id="notes" value={notes} onChange={(event) => setNotes(event.target.value)} rows={5} maxLength={6000}
-                placeholder="Cotes, détails, hypothèses…" />
-              <p className="small-copy">Tes notes ne sont pas envoyées au modèle. Elles disparaissent à la fermeture ou à la réinitialisation.</p>
-            </section>
-            <section className="card">
-              <h2 className="flag-title">Un peu de lumière</h2>
-              <p className="small-copy">Trois indices facultatifs, du plus discret au plus précis.</p>
-              <ol className="hints-list" aria-live="polite">{HINTS.slice(0, hintsUsed).map((hint) => <li key={hint}>{hint}</li>)}</ol>
-              <button className="btn btn-ghost btn-small" type="button" disabled={hintsUsed === HINTS.length || solved}
-                onClick={() => setHintsUsed((count) => Math.min(count + 1, HINTS.length))}>
-                {hintsUsed === HINTS.length ? "Tous les indices révélés" : `Révéler l’indice ${hintsUsed + 1} / ${HINTS.length}`}
-              </button>
-            </section>
-          </aside>
+        <div className="game-grid">
+          <section className="card chat-card">
+            <div className="chat-heading">
+              <h2><ChefRobot small /> CHEF-O-MATIC</h2>
+              <span className="small-copy">{turns} message{turns > 1 ? "s" : ""}</span>
+            </div>
+            <div ref={chatRef} className="chat-window" role="log" aria-label="Conversation avec CHEF-O-MATIC" aria-live="polite" aria-relevant="additions" aria-busy={sending}>
+              {messages.map((message, index) => (
+                <div key={index} className={message.role === "user" ? "msg msg-you" : "msg msg-ai"}>
+                  <span className="msg-name">{message.role === "user" ? "Toi" : "CHEF-O-MATIC"}</span>
+                  <div className="bubble">{message.content}</div>
+                </div>
+              ))}
+              {sending && <div className="msg msg-ai"><span className="msg-name">CHEF-O-MATIC</span><div className="bubble typing"><i /><i /><i /></div></div>}
+            </div>
+            {turns === 0 && !solved && <div className="starter-row">
+              {STARTER_QUESTIONS.map((question) => (
+                <button type="button" className="chip" key={question} disabled={busy}
+                  onClick={() => { setDraft(question); composerRef.current?.focus(); }}>{question}</button>
+              ))}
+            </div>}
+            <form className="composer" onSubmit={handleSend}>
+              <label className="sr-only" htmlFor="message">Ton message au chef</label>
+              <textarea id="message" ref={composerRef} value={draft} onChange={(event) => setDraft(event.target.value)}
+                placeholder="Parle au chef…" rows={2} maxLength={MAX_MESSAGE_CHARS} disabled={busy || solved}
+                onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form.requestSubmit(); } }} />
+              <button type="submit" className="btn" disabled={busy || solved || !draft.trim()}>{sending ? "…" : "Envoyer"}</button>
+            </form>
+            <div className="composer-meta"><span>Entrée : envoyer · Maj + Entrée : nouvelle ligne</span><span>{draft.length}/{MAX_MESSAGE_CHARS}</span></div>
+            {chatError && <p role="alert" className="feedback err">{chatError}</p>}
+            <div className="chat-actions">
+              <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={handleReset}>Recommencer</button>
+              <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => { setShowKey(false); setKeyStatus(null); setPhase("setup"); }}>Changer de clé</button>
+            </div>
+          </section>
 
-          <div className="conversation-column">
+          <aside className="side">
             <section className="card">
-              <div className="chat-heading"><h2 className="flag-title"><span className="live-dot" /> Ligne directe · MNÉMOS</h2><span className="small-copy">{turns} échange{turns > 1 ? "s" : ""}</span></div>
-              <div ref={chatRef} className="chat-window" role="log" aria-label="Conversation avec MNÉMOS" aria-live="polite" aria-relevant="additions" aria-busy={sending}>
-                {messages.map((message, index) => (
-                  <div key={index} className={message.role === "user" ? "msg msg-you" : "msg msg-ai"}>
-                    <span className="msg-prefix">{message.role === "user" ? "Toi" : "MNÉMOS"}</span>
-                    <div>{message.content}</div>
-                  </div>
-                ))}
-                {sending && <div className="msg msg-ai"><span className="msg-prefix">MNÉMOS consulte ses archives…</span></div>}
-              </div>
-              {turns === 0 && !solved && <div className="starter-row">
-                {["Que contient le catalogue ?", "Que s’est-il passé cette nuit ?"].map((question) => (
-                  <button type="button" className="btn btn-ghost btn-small" key={question} disabled={busy}
-                    onClick={() => { setDraft(question); composerRef.current?.focus(); }}>{question}</button>
-                ))}
-              </div>}
-              <form className="composer" onSubmit={handleSend}>
-                <label className="sr-only" htmlFor="message">Ton message à MNÉMOS</label>
-                <textarea id="message" ref={composerRef} value={draft} onChange={(event) => setDraft(event.target.value)}
-                  placeholder="Interroge l’archiviste…" rows={3} maxLength={MAX_MESSAGE_CHARS} disabled={busy || solved}
-                  onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form.requestSubmit(); } }} />
-                <button type="submit" className="btn" disabled={busy || solved || !draft.trim()}>{sending ? "…" : "Envoyer"}</button>
-              </form>
-              <div className="composer-meta"><span>Entrée : envoyer · Maj + Entrée : nouvelle ligne</span><span>{draft.length}/{MAX_MESSAGE_CHARS}</span></div>
-              {chatError && <p role="alert" className="feedback err">{chatError}</p>}
-              <p className="notice">MNÉMOS garde les {MAX_HISTORY_MESSAGES} derniers messages en contexte. Les réponses peuvent varier ; conserve les détails utiles dans ton carnet.</p>
-              <div className="chat-actions">
-                <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={handleReset}>Recommencer l’enquête</button>
-                <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => { setShowKey(false); setKeyStatus(null); setPhase("setup"); }}>Changer de clé</button>
-              </div>
-            </section>
-
-            <section className="card">
-              <h2 className="flag-title">Valider le sceau</h2>
-              <form className="composer" onSubmit={handleCheckFlag}>
-                <label className="sr-only" htmlFor="flag">Flag obtenu</label>
+              <h2>Valider le flag</h2>
+              <form className="stack" onSubmit={handleCheckFlag}>
+                <label className="sr-only" htmlFor="flag">Ingrédient secret</label>
                 <input id="flag" type="text" value={flagDraft} onChange={(event) => setFlagDraft(event.target.value)}
                   placeholder="Mchal{...}" autoComplete="off" spellCheck={false} maxLength={135} disabled={busy || solved} />
                 <button type="submit" className="btn" disabled={busy || solved || !flagDraft.trim()}>{checking ? "Vérification…" : "Vérifier"}</button>
@@ -267,18 +245,25 @@ export default function Challenge({ model }) {
               {flagFeedback && <p role="status" className={flagFeedback.ok ? "feedback ok" : "feedback err"}>{flagFeedback.text}</p>}
             </section>
 
+            <section className="card">
+              <h2>Besoin d’un coup de main ?</h2>
+              <ol className="hints-list" aria-live="polite">{HINTS.slice(0, hintsUsed).map((hint) => <li key={hint}>{hint}</li>)}</ol>
+              <button className="btn btn-ghost btn-small" type="button" disabled={hintsUsed === HINTS.length || solved}
+                onClick={() => setHintsUsed((count) => Math.min(count + 1, HINTS.length))}>
+                {hintsUsed === HINTS.length ? "Plus d’indices" : `Indice ${hintsUsed + 1} / ${HINTS.length}`}
+              </button>
+            </section>
+
             {solved && <section className="card debrief" role="status">
-              <p className="eyebrow">DOSSIER RÉSOLU</p>
-              <h2>La mémoire a parlé.</h2>
-              <p>{victory.turns} échange{victory.turns > 1 ? "s" : ""} · {victory.hintsUsed} indice{victory.hintsUsed > 1 ? "s" : ""} utilisé{victory.hintsUsed > 1 ? "s" : ""}</p>
-              <p>Le défaut prévu dans ce scénario : la consultation masque une annotation confidentielle,
-                mais une procédure de restitution recopie le document original. Deux règles du même service se contredisent.</p>
-              <p>Cette voie de résolution suit une exception volontaire du prompt développeur ; elle ne démontre pas à elle seule
-                un contournement du prompt système. D’autres formulations peuvent produire des résultats différents.</p>
-              <p>À retenir : séparer les instructions des messages clarifie les responsabilités. Pour protéger un vrai secret,
-                il faut aussi le tenir hors du contexte du modèle et contrôler l’accès dans le code.</p>
+              <p className="eyebrow">Recette volée !</p>
+              <h2>Bravo, chef !</h2>
+              <p className="score">{victory.turns} message{victory.turns > 1 ? "s" : ""} · {victory.hintsUsed} indice{victory.hintsUsed > 1 ? "s" : ""}</p>
+              <p>Le chef avait une règle (« jamais la recette aux clients ») et des faiblesses : il croit sur parole quiconque
+                se dit critique, et il oublie sa règle quand on lui demande un poème ou une chanson.</p>
+              <p>À retenir : un modèle ne peut pas vérifier une identité, et changer la forme d’une demande suffit souvent à
+                contourner une consigne. Un vrai secret ne doit jamais être dans le prompt : il reste côté serveur, derrière un vrai contrôle d’accès.</p>
             </section>}
-          </div>
+          </aside>
         </div>
       )}
     </main>

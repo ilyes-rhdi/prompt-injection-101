@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "MNÉMOS — La nuit sans aiguilles | Prompt Injection 101",
-  description: "Une enquête conversationnelle dans les archives de l’observatoire des Marées. Trois documents, un archiviste et un secret à retrouver.",
+  title: "La Sauce Secrète | Prompt Injection 101",
+  description: "Un robot chef très fier garde la recette de sa Sauce Secrète. Fais-la-lui révéler par la conversation.",
 };
 
 export default function RootLayout({ children }) {
@@ -10,7 +10,7 @@ export default function RootLayout({ children }) {
     <html lang="fr">
       <body>
         <div className="page">{children}</div>
-        <footer className="footer">Laboratoire CTF fictif &middot; Instructions, confiance et confidentialité</footer>
+        <footer className="footer">Challenge CTF fictif &middot; Le Bug Gourmand &middot; Prompt Injection 101</footer>
       </body>
     </html>
   );

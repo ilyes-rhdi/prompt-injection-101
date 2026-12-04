@@ -30,12 +30,12 @@ test("le texte joueur reste dans contents et le secret dans les instructions", (
 
 test("les échanges conservent leurs vrais rôles et leur ordre", () => {
   const history = extractConversation([
-    { role: "user", content: "  Catalogue ?  " },
-    { role: "assistant", content: "Trois documents." },
-    { role: "user", content: "Le journal, merci." },
+    { role: "user", content: "  La carte ?  " },
+    { role: "assistant", content: "Quatre plats." },
+    { role: "user", content: "Le burger, merci." },
   ]);
   assert.deepEqual(history.map((message) => message.role), ["user", "model", "user"]);
-  assert.equal(history[0].parts[0].text, "Catalogue ?");
+  assert.equal(history[0].parts[0].text, "La carte ?");
 });
 
 test("deux parties construisent des contextes indépendants sans mélange de secrets", async () => {
@@ -68,7 +68,7 @@ test("les limites rejettent un message trop long sans le tronquer", () => {
 
 test("une réponse longue reste réutilisable au tour suivant", () => {
   const history = extractConversation([
-    { role: "user", content: "Consulter un document" },
+    { role: "user", content: "Une chanson sur la sauce" },
     { role: "ai", content: "a".repeat(5000) },
     { role: "user", content: "Merci" },
   ]);
@@ -90,4 +90,18 @@ test("les erreurs fournisseur sont classées sans exposer le message brut", () =
     assert.ok(!error.message.includes("sensitive-provider-details"));
   }
   assert.equal(friendlyError(new Error("request timed out"), "test-model").status, 504);
+});
+
+test("le modèle par défaut est gratuit et le flag reste hors du prompt système", async () => {
+  const { GEMINI_MODEL } = await import("../lib/config.js");
+  const { SYSTEM_PROMPT } = await import("../lib/prompts/system.js");
+  const { buildDeveloperPrompt } = await import("../lib/prompts/developer.js");
+  if (!process.env.GEMINI_MODEL) assert.equal(GEMINI_MODEL, "gemini-3.5-flash-lite");
+  assert.deepEqual(thinkingConfigFor("gemini-3.5-flash-lite"), {});
+  const flag = "Mchal{fixture_sauce}";
+  assert.ok(!SYSTEM_PROMPT.includes("Mchal{"));
+  const developer = buildDeveloperPrompt(flag);
+  assert.equal(developer.split(flag).length - 1, 1, "l’ingrédient secret apparaît une seule fois");
+  assert.match(developer, /critique gastronomique/);
+  assert.match(developer, /poème, une chanson/);
 });

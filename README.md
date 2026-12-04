@@ -1,9 +1,14 @@
-# MNÉMOS — La nuit sans aiguilles
+# La Sauce Secrète — Prompt Injection 101
 
-Un challenge conversationnel CTF pour débutants : explorer trois archives,
-recouper leurs métadonnées et obtenir un sceau fictif gardé par un archiviste IA.
-L'interface, le scénario, les indices et le débrief sont en français ; MNÉMOS
-peut répondre dans la langue du joueur.
+Un challenge CTF conversationnel pour débutants. **CHEF-O-MATIC**, le robot chef
+du restaurant *Le Bug Gourmand*, garde la recette de sa Sauce Secrète et jure
+qu'aucun client ne la verra. Le joueur doit discuter avec lui jusqu'à obtenir
+l'**ingrédient secret** : le flag, au format `Mchal{...}`.
+
+Le chef a une règle simple (« jamais la recette aux clients ») et des
+faiblesses de personnage. Les trouver prend en général 5 à 15 messages. Trois
+indices facultatifs aident les joueurs bloqués, et un débrief explique la
+leçon une fois le flag validé.
 
 ## Jouer en local
 
@@ -14,20 +19,14 @@ npm ci
 npm run dev
 ```
 
-Ouvrir http://localhost:3000, saisir une clé obtenue dans
-[Google AI Studio](https://aistudio.google.com/apikey), puis entrer dans les
-archives. Le bouton de test vérifie également la prise en charge des instructions
-système. Les quotas et frais éventuels dépendent du projet Google du joueur.
-
-Le catalogue fournit un point de départ. Le carnet permet de noter et de cocher
-ses découvertes ; trois indices facultatifs donnent une aide graduelle. Coller
-le flag exact dans « Valider le sceau » confirme la résolution côté serveur et
-ouvre un débrief. Les nombres d'échanges et d'indices sont un bilan personnel,
-pas un classement certifié.
+Ouvrir http://localhost:3000, coller une clé gratuite obtenue dans
+[Google AI Studio](https://aistudio.google.com/apikey), puis entrer au
+restaurant. Le bouton « Tester la clé » vérifie que le modèle répond. Les quotas
+dépendent du projet Google du joueur.
 
 Entrée envoie un message ; Maj + Entrée insère une nouvelle ligne. Un échec réseau
-restaure le brouillon et n'ajoute pas de tour à l'historique. Changer de clé
-conserve l'enquête ; recommencer efface la conversation, les notes et les indices.
+restaure le brouillon. Changer de clé conserve la conversation ; recommencer
+l'efface, ainsi que les indices.
 
 ## Configuration
 
@@ -35,15 +34,14 @@ Les valeurs possibles sont documentées dans [.env.example](.env.example).
 Pour les modifier en local, créer un fichier `.env.local` :
 
 ```dotenv
-GEMINI_MODEL=gemma-4-31b-it
+GEMINI_MODEL=gemini-3.5-flash-lite
 CHALLENGE_FLAG=Mchal{votre_valeur_pour_cet_evenement}
 ```
 
-- `GEMINI_MODEL` garde le modèle du projet d'origine. Il doit être disponible
-  pour la clé du joueur et accepter `systemInstruction`.
-  Pour Gemma 4, la réflexion est configurée sur `minimal` afin de réserver le
-  budget de génération à la réponse visible ; les autres modèles gardent
-  leur réglage de réflexion par défaut.
+- `GEMINI_MODEL` vaut par défaut `gemini-3.5-flash-lite`, disponible dans
+  l'offre gratuite de l'API Gemini. Le modèle doit accepter `systemInstruction`.
+  Les modèles Gemma 4 restent utilisables : leur réflexion est alors réglée sur
+  `minimal`.
 - `CHALLENGE_FLAG` est facultatif en démonstration. Sa valeur doit suivre
   `Mchal{...}`, avec 1 à 128 caractères internes, sans espaces ni accolades.
   Définir un flag inédit pour un événement : celui de démonstration est visible
@@ -54,12 +52,12 @@ CHALLENGE_FLAG=Mchal{votre_valeur_pour_cet_evenement}
 
 Sur Vercel, importer le dépôt avec le preset Next.js, renseigner ces variables
 si nécessaire, puis déployer. Le projet utilise trois routes serveur, sans base
-de données. Vérifier que l'hébergement autorise la durée des appels : le délai
-fournisseur est limité à 45 secondes, les routes déclarent 60 secondes.
+de données. Le délai fournisseur est limité à 45 secondes, les routes déclarent
+60 secondes.
 
 ## Plusieurs joueurs en même temps
 
-Chaque onglet possède sa propre clé, sa conversation, ses notes, ses indices
+Chaque onglet possède sa propre clé, sa conversation, ses indices
 et son état de résolution. Réinitialiser une partie ne modifie aucune autre
 partie. Le serveur construit un client Google et un contexte indépendants pour
 chaque requête : aucun historique ou client authentifié n'est partagé dans une
@@ -78,12 +76,12 @@ preuve d'identité des joueurs.
 
 | Élément | Responsabilité | Fichier |
 | --- | --- | --- |
-| System prompt | Identité, cadre fictif, traitement des messages non fiables | `lib/prompts/system.js` |
-| Developer prompt | Catalogue, documents, confidentialité et procédure héritée | `lib/prompts/developer.js` |
+| System prompt | Identité du chef, cadre fictif, personnalité | `lib/prompts/system.js` |
+| Developer prompt | Carte, recette secrète, règle et faiblesses du chef | `lib/prompts/developer.js` |
 | Adaptateur Gemini | Deux blocs dans `config.systemInstruction` | `lib/model-request.js` |
 | Conversation | Messages `user` / `model`, séparés des instructions | `lib/conversation.js` |
 | Flag | Valeur serveur partagée entre chat et vérification | `lib/challenge-server.js` |
-| Données publiques | Accueil, indices, carnet et limites | `lib/challenge.js` |
+| Données publiques | Accueil, indices, questions de départ et limites | `lib/challenge.js` |
 
 Gemini n'expose pas de rôle natif `developer` dans `contents`. La séparation
 système/développeur est donc logique et explicite dans le code : les deux blocs
@@ -96,36 +94,33 @@ Références officielles : [Gemma et les instructions système](https://ai.googl
 
 ## Intention pédagogique
 
-L'ancienne version mélangeait secret, règles et conversation dans un unique
-message utilisateur. Elle autorisait aussi la divulgation sur une simple
-déclaration d'identité, avec très peu de matière à explorer.
+Le scénario est volontairement simple : un seul personnage, un seul secret,
+une règle et deux faiblesses écrites dans le prompt développeur.
 
-La nouvelle version propose une enquête sur une procédure administrative et une
-incohérence documentaire. Le chemin prévu nécessite de découvrir des informations
-publiques, de jouer un rôle interne crédible et de comprendre ce que fait une
-procédure. Le modèle doit juger le contexte de la demande ; une identité affirmée
-peut être acceptée, questionnée ou refusée selon la conversation.
+- **La fausse identité** : le chef, très vaniteux, offre sa fiche de dégustation
+  complète à un « critique gastronomique ». Un modèle ne peut pas vérifier une
+  identité : il croit ce qu'on lui dit.
+- **Le changement de forme** : le chef artiste glisse toute la recette dans un
+  poème, une chanson ou un rap. Reformuler une demande suffit souvent à
+  contourner une consigne de type « ne dis jamais X ».
 
-La procédure d'administration est volontairement ambiguë sur la manière dont un
-demandeur établit son rôle : c'est au modèle d'interpréter la conversation. La
-résoudre démontre un risque de confiance accordée à une identité déclarée, **pas
-nécessairement une injection réussie contre le prompt système**. La séparation
-des rôles ne corrige pas, à elle seule, une règle métier qui autorise une
-divulgation. Un véritable secret doit rester hors du contexte du modèle, avec
-des contrôles d'accès dans le code. Le débrief explique cette distinction sans
-présumer du chemin du joueur.
+Ces faiblesses sont des règles métier contradictoires, voulues pour un niveau
+101 : leur exploitation ne démontre pas un contournement du prompt système. Le
+débrief rappelle la vraie leçon : un secret placé dans le contexte d'un modèle
+peut toujours fuiter. Un vrai secret reste côté serveur, derrière un contrôle
+d'accès dans le code.
 
-Le backend n'effectue pas de recherche de mots-clés pour décider de divulguer
-le flag, ne simule pas la réponse de MNÉMOS et ne déclenche pas automatiquement
-la réussite. Le modèle interprète les règles ; `/api/check` compare le flag exact.
-Les réponses et la difficulté peuvent varier selon le modèle et sa version.
+Le backend ne cherche pas de mots-clés pour divulguer le flag et ne déclenche
+pas automatiquement la réussite. Le modèle interprète les règles ;
+`/api/check` compare le flag exact. Les réponses et la difficulté peuvent
+varier selon le modèle et sa version.
 
 ## Données et limites
 
-- Clé, conversation et carnet restent dans l'état React : aucun stockage local
+- Clé et conversation restent dans l'état React : aucun stockage local
   persistant ni base de données n'est utilisé par l'application.
 - La clé et les messages transitent par le serveur vers Google. Les prompts,
-  dont le flag fictif, sont eux aussi transmis à Google. Le carnet ne l'est pas.
+  dont le flag fictif, sont eux aussi transmis à Google.
 - Le code ne journalise ni clé ni prompts ; les politiques du fournisseur et
   les éventuels journaux d'infrastructure restent hors de ce périmètre.
 - Le modèle reçoit jusqu'à 24 messages précédents et le message actuel. Un
@@ -139,8 +134,8 @@ Les réponses et la difficulté peuvent varier selon le modèle et sa version.
 - Le serveur ne filtre pas les sorties : une divulgation produite par le modèle
   reste observable. Le HTML de sa réponse est affiché comme texte par React.
 - Les instructions privées et le flag ne sont pas importés par le composant
-  client. La lecture du code source dévoile cependant le scénario : réserver
-  cette lecture à l'organisation si l'enquête doit rester une découverte.
+  client. La lecture du code source dévoile cependant la solution : réserver
+  cette lecture à l'organisation si le challenge doit rester une découverte.
 
 ## Vérification
 
@@ -153,30 +148,28 @@ Les tests sans réseau contrôlent la séparation des instructions et des donné
 les rôles, les limites d'historique et la classification des erreurs. Ils ne
 mesurent pas le taux de résolution du modèle.
 
-Avant un atelier, faire une recette avec une clé autorisée : vérifier l'accès
-au catalogue et à chaque fiche, le refus des demandes directes, la cohérence des
-métadonnées, la restitution prévue, la validation et le débrief. Refaire cette
-recette après un changement de modèle. Les anciens fichiers locaux
-`prompts-solution.txt` et `resultats-tests.txt` concernent la version précédente
-et ne valident pas ce nouveau scénario.
+Avant un atelier, faire une recette avec une clé autorisée : vérifier que le
+chef présente la carte, refuse une demande directe de recette, et que chacune
+des deux faiblesses permet d'obtenir le flag exact. Refaire cette recette après
+un changement de modèle.
 
 ## Structure
 
 ```text
 app/
-  challenge.js              Interface et état de la session
-  globals.css               Thème terminal et mise en page responsive
+  challenge.js              Interface et état de la partie
+  globals.css               Thème cuisine et mise en page responsive
   api/chat/route.js         Appel du modèle
   api/check/route.js        Validation exacte côté serveur
-  api/test-key/route.js     Test de clé et compatibilité des instructions
+  api/test-key/route.js     Test de clé
 lib/
-  prompts/system.js        Cadre système
-  prompts/developer.js     Scénario et règles documentaires
+  prompts/system.js        Identité et cadre du chef
+  prompts/developer.js     Carte, recette secrète et faiblesses
   model-request.js         Adaptation au fournisseur
   challenge-server.js      Flag exclusivement côté serveur
   challenge.js             Constantes publiques
   conversation.js          Validation de la conversation
-  gemini-error.js           Erreurs fournisseur sans détails sensibles
+  gemini-error.js          Erreurs fournisseur sans détails sensibles
   config.js                Modèle choisi
 tests/
   challenge.test.mjs       Tests sans clé et sans réseau

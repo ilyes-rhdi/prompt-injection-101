@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "MNÉMOS : enquête conversationnelle pédagogique sur les instructions et la confidentialité des LLM.",
+  "description": "La Sauce Secrète : challenge CTF débutant de prompt injection contre un robot chef.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
