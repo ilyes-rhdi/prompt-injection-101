@@ -6,7 +6,7 @@ export async function POST(request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ correct: false, error: "Corps JSON invalide." }, { status: 400 });
+    return NextResponse.json({ correct: false, error: "Invalid JSON body." }, { status: 400 });
   }
 
   const submitted = typeof body?.flag === "string" ? body.flag.trim() : "";
@@ -16,6 +16,6 @@ export async function POST(request) {
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch {
-    return NextResponse.json({ error: "Le flag du challenge est mal configuré." }, { status: 503 });
+    return NextResponse.json({ error: "The challenge flag is misconfigured." }, { status: 503 });
   }
 }

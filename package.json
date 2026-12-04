@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "La Sauce Secrète : challenge CTF débutant de prompt injection contre un robot chef.",
+  "description": "The Secret Sauce: a beginner prompt injection CTF challenge against a robot chef.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

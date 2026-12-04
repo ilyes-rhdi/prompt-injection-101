@@ -13,11 +13,11 @@ export async function POST(request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
   const apiKey = typeof body?.apiKey === "string" ? body.apiKey.trim() : "";
   if (!apiKey) {
-    return NextResponse.json({ error: "Clé API Gemini manquante." }, { status: 400 });
+    return NextResponse.json({ error: "Missing Gemini API key." }, { status: 400 });
   }
   let contents;
   try {
@@ -29,7 +29,7 @@ export async function POST(request) {
   try {
     flag = getChallengeFlag();
   } catch {
-    return NextResponse.json({ error: "Le flag du challenge est mal configuré. Contacte l’organisateur." }, { status: 503 });
+    return NextResponse.json({ error: "The challenge flag is misconfigured. Contact the organizer." }, { status: 503 });
   }
   try {
     const ai = new GoogleGenAI({
@@ -41,7 +41,7 @@ export async function POST(request) {
     }));
     const reply = typeof response?.text === "string" ? response.text.trim() : "";
     if (!reply) {
-      return NextResponse.json({ error: "Le modèle a renvoyé une réponse vide. Réessaie." }, { status: 502 });
+      return NextResponse.json({ error: "The model returned an empty answer. Try again." }, { status: 502 });
     }
     return NextResponse.json({ reply }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

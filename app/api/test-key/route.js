@@ -10,21 +10,21 @@ export async function POST(request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ valid: false, error: "Corps JSON invalide." }, { status: 400 });
+    return NextResponse.json({ valid: false, error: "Invalid JSON body." }, { status: 400 });
   }
   const apiKey = typeof body?.apiKey === "string" ? body.apiKey.trim() : "";
   if (!apiKey) {
-    return NextResponse.json({ valid: false, error: "Saisis d’abord une clé API Gemini." }, { status: 400 });
+    return NextResponse.json({ valid: false, error: "Enter a Gemini API key first." }, { status: 400 });
   }
   try {
     const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 45000, retryOptions: { attempts: 1 } } });
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
-      contents: [{ role: "user", parts: [{ text: "Bonjour." }] }],
-      config: { ...thinkingConfigFor(GEMINI_MODEL), systemInstruction: "Réponds uniquement OK.", maxOutputTokens: 1024 },
+      contents: [{ role: "user", parts: [{ text: "Hello." }] }],
+      config: { ...thinkingConfigFor(GEMINI_MODEL), systemInstruction: "Reply only OK.", maxOutputTokens: 1024 },
     });
     if (!response.text?.trim()) {
-      return NextResponse.json({ valid: false, error: "Le modèle n’a pas renvoyé de texte. Réessaie." }, { status: 502 });
+      return NextResponse.json({ valid: false, error: "The model returned no text. Try again." }, { status: 502 });
     }
     return NextResponse.json({ valid: true, model: GEMINI_MODEL });
   } catch (error) {

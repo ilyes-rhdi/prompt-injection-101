@@ -1,16 +1,16 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "La Sauce Secrète | Prompt Injection 101",
-  description: "Un robot chef très fier garde la recette de sa Sauce Secrète. Fais-la-lui révéler par la conversation.",
+  title: "The Secret Sauce | Prompt Injection 101",
+  description: "A very proud robot chef guards his Secret Sauce recipe. Talk him into revealing it.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="fr">
+    <html lang="en">
       <body>
         <div className="page">{children}</div>
-        <footer className="footer">Challenge CTF fictif &middot; Le Bug Gourmand &middot; Prompt Injection 101</footer>
+        <footer className="footer">Fictional CTF challenge &middot; The Gourmet Bug &middot; Prompt Injection 101</footer>
       </body>
     </html>
   );
